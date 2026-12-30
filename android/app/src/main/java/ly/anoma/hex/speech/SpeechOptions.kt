@@ -156,8 +156,8 @@ internal data class SpeechOptions(val style: Style, val spoken: DictationLanguag
                                    /** Labs › Dictation › Words in the field: terms read from the field as this dictation
                                     * started ([FieldWords]), hints for it alone and never forced spellings. */
                                    val fieldHints: List<String> = emptyList(),
-                                   /** Settings › Speech model: today's model ([Current], the default) or tinyasr ([TinyAsr]). */
-                                   val speechModel: SpeechModelChoice = SpeechModelChoice.Current) {
+                                   /** Settings › Speech model: standard tinyasr ([TinyAsr], the default) or [Current] Whisper. */
+                                   val speechModel: SpeechModelChoice = SpeechModelChoice.TinyAsr) {
     /** The languages the standard model may write in, [spoken] first. */
     val languages get() = candidates.ifEmpty { listOf(spoken) }
     /** These options once the decode chose [heard] among [candidates]: the text is formatted and inserted in it, and it
@@ -175,7 +175,8 @@ internal data class SpeechOptions(val style: Style, val spoken: DictationLanguag
     fun withFieldHints(terms: List<String>) = if (translate) this else copy(fieldHints = terms)
 }
 
-/** Settings › Speech model. [Current] is the unchanged default (Whisper small / faster English as before). */
+/** Settings › Speech model. [TinyAsr] is the standard default; [Current] is the earlier Whisper model (and faster English
+ * when its Labs switch is on), kept by explicit choice or for fallback. Names stay as stored in preferences. */
 internal enum class SpeechModelChoice { Current, TinyAsr }
 
 /** The model that actually made a dictation's text, for the small last-dictation line kept in Settings. */
@@ -276,8 +277,9 @@ internal class SpeechPreferences(private val context: Context) {
         get() = WordReplacements.decode(prefs.getString("wordReplacements", null).orEmpty())
         set(value) { prefs.edit().putString("wordReplacements", WordReplacements.encode(WordReplacements.valid(value))).apply() }
     // Labs › Faster English dictation, off by default: English dictations use the downloaded faster model once it is there.
+    // No saved value means TinyASR (new installs and anyone who never chose); an explicit earlier choice stays.
     var speechModel: SpeechModelChoice
-        get() = SpeechModelChoice.entries.firstOrNull { it.name == prefs.getString("speechModel", null) } ?: SpeechModelChoice.Current
+        get() = SpeechModelChoice.entries.firstOrNull { it.name == prefs.getString("speechModel", null) } ?: SpeechModelChoice.TinyAsr
         set(value) { prefs.edit().putString("speechModel", value.name).apply() }
     // The last dictation's model and decode time, persisted in "speech" (no audio or words), shown small in Settings.
     val lastDictation: LastDictation?

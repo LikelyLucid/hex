@@ -102,7 +102,7 @@ class FastEnglishRoutingTest {
                         translate: Boolean = false, vocabulary: List<String> = emptyList(),
                         candidates: List<DictationLanguage> = emptyList()) =
         SpeechOptions(Style.Polished, spoken, clean = false, translate = translate, vocabulary = vocabulary, fastEnglish = fastEnglish,
-            candidates = candidates)
+            candidates = candidates, speechModel = SpeechModelChoice.Current)
 
     /** Records what each model was given, and answers as told. */
     private class Models(val english: EnglishResult, val standard: String? = "standard text") {
@@ -558,7 +558,8 @@ class ModelChoiceTest {
     private val day = LocalDate.of(2026, 11, 25).toEpochDay()
     private fun options(spoken: DictationLanguage = DictationLanguage.English, fastEnglish: Boolean = false,
                         translate: Boolean = false, candidates: List<DictationLanguage> = emptyList()) =
-        SpeechOptions(Style.Polished, spoken, clean = false, translate = translate, fastEnglish = fastEnglish, candidates = candidates)
+        SpeechOptions(Style.Polished, spoken, clean = false, translate = translate, fastEnglish = fastEnglish, candidates = candidates,
+            speechModel = SpeechModelChoice.Current)
     /** A Last dictation report: [keptMs] of speech decoded in [decodeMs], starting 77 ms after ✓. */
     private fun times(keptMs: Long, decodeMs: Long, model: ModelAtTick = ModelAtTick.Loaded, ran: RanOn = RanOn.Standard,
                       retried: Boolean = false, inserted: Boolean = true) =

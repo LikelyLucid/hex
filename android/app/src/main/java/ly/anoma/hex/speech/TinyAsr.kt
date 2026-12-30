@@ -1,6 +1,6 @@
 package ly.anoma.hex.speech
 
-/** tinyasr (test speech model) through the thin JNI library libhextinyasr.so, loaded only when it is first used. */
+/** tinyasr (the standard speech model) through the thin JNI library libhextinyasr.so, loaded only when it is first used. */
 internal object TinyAsr {
     init { System.loadLibrary("hextinyasr") }
 

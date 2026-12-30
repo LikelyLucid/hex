@@ -60,6 +60,27 @@ class TinyAsrModelsTest {
         assertTrue(TinyAsrModels.LID_URL.contains("/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models/tinylid.bin.gz"))
     }
 
+    @Test fun theModelsPageShowsModelsForPinnedLanguagesFirstThenRecentOnes() {
+        // Pinned languages in pin order map to their group models, each once; the rest keep their usual order.
+        val pinned = TinyAsrModels.ordered(listOf("nl", "en", "vi", "es"), emptyList())
+        assertEquals(listOf(TinyAsrModel.NlSvNoDaIsAf, TinyAsrModel.EnRuUk, TinyAsrModel.Vi, TinyAsrModel.EnEsItPt), pinned.pinned)
+        assertEquals(emptyList<TinyAsrModel>(), pinned.recent)
+        assertEquals(TinyAsrModel.entries - pinned.pinned.toSet(), pinned.rest)
+        // Pins for languages without a TinyASR model (layout-only Arabic/Korean) are ignored; recent languages show instead.
+        val recent = TinyAsrModels.ordered(listOf("ar", "ko"), listOf("nl", "vi", "de", "en"))
+        assertEquals(emptyList<TinyAsrModel>(), recent.pinned)
+        assertEquals(listOf(TinyAsrModel.NlSvNoDaIsAf, TinyAsrModel.Vi, TinyAsrModel.FrDe), recent.recent)
+        assertEquals(TinyAsrModel.entries - recent.recent.toSet(), recent.rest)
+        // Multiple recent languages from one group occupy one row; at most three languages are considered.
+        assertEquals(listOf(TinyAsrModel.EnEsItPt, TinyAsrModel.Vi),
+            TinyAsrModels.ordered(emptyList(), listOf("es", "it", "vi", "en")).recent)
+        // Nothing pinned or recent leaves the usual order.
+        val plain = TinyAsrModels.ordered(emptyList(), emptyList())
+        assertEquals(emptyList<TinyAsrModel>(), plain.pinned)
+        assertEquals(emptyList<TinyAsrModel>(), plain.recent)
+        assertEquals(TinyAsrModel.entries.toList(), plain.rest)
+    }
+
     @Test fun anUnpackedTinyAsrFileOfTheRightSizeButWrongBytesFailsItsHashAndIsDeleted() {
         val store = TinyAsrModels.vad
         val dir = createTempDirectory().toFile()
@@ -123,7 +144,7 @@ class TinyAsrRoutingTest {
         assertEquals(Engine.TinyAsr, engineFor(options(candidates = listOf(DictationLanguage.English, DictationLanguage.Dutch))))
         // Translation is Whisper's task: TinyASR cannot translate Spanish to English, so that stays with today's model.
         assertEquals(Engine.Standard, engineFor(options(translate = true)))
-        // The default choice is unchanged, including faster English.
+        // Whisper is still selectable, including faster English when explicitly chosen.
         assertEquals(Engine.Standard, engineFor(options(model = SpeechModelChoice.Current)))
         assertEquals(Engine.English, engineFor(options(model = SpeechModelChoice.Current, fastEnglish = true)))
     }

@@ -69,7 +69,7 @@ internal object SpeechModel {
     private var english = 0L
     /** Whether libhexenglish.so has been loaded in this process: until then nothing touches [Parakeet]. */
     @Volatile private var englishUsed = false
-    /** TinyASR (test)'s models handle, and which language-group model it holds. */
+    /** TinyASR's models handle, and which language-group model it holds. */
     private var tinyHandle = 0L
     private var loadedTiny: TinyAsrModel? = null
     /** Whether libhextinyasr.so has been loaded in this process: until then nothing touches [TinyAsr]. */

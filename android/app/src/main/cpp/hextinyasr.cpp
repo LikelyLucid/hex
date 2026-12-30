@@ -29,7 +29,7 @@ extern "C" __attribute__((visibility("hidden"))) int prctl(int option, ...) {
     return option == 15 ? 0 : -1;
 }
 
-// TinyASR (test speech model) through tinyasr's C API. Loaded lazily only when the person chooses TinyASR in
+// TinyASR (standard speech model) through tinyasr's C API. Loaded lazily only when the person chooses TinyASR in
 // Settings, from files ModelStore verified against their pinned SHA-256. Audio never leaves the call.
 //
 // Final dictation text uses tinyasr_file (its full-context second pass, beam 4, VAD-guided sentence pieces); Hex has no

@@ -466,7 +466,7 @@ internal fun threadWords(t: LongArray) = "${t[6]} threads" + if (t.size >= 8) " 
 internal fun fasterEnglishLine(on: Boolean, downloaded: Boolean, engine: Engine) =
     "Faster English dictation: ${if (on) "on" else "off"}, ${if (downloaded) "downloaded" else "not downloaded"}; " +
         "the dictation language now uses ${when {
-            engine == Engine.TinyAsr -> "TinyASR (test)"
+            engine == Engine.TinyAsr -> "TinyASR"
             engine == Engine.English && downloaded -> "faster"
             else -> "standard"
         }} dictation"
@@ -568,7 +568,7 @@ private fun schedLine(parts: Map<String, String>) = parts.entries.joinToString("
 internal fun ranOn(ran: RanOn) = when (ran) {
     RanOn.Standard -> "standard dictation"
     RanOn.Faster -> "faster English dictation"
-    RanOn.TinyAsr -> "TinyASR (test)"
+    RanOn.TinyAsr -> "TinyASR"
     RanOn.NoFile -> "standard dictation, as faster English dictation's download is missing or failed its check"
     RanOn.LowMemory -> "standard dictation, as the phone was low on memory for faster English dictation"
     RanOn.LoadFailed -> "standard dictation, as faster English dictation's model didn't load"

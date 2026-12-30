@@ -14,7 +14,7 @@
     <string name="setup_keyboard_enabled">在列表中选择 Hex</string>
     <string name="setup_keyboard_off">在 Android 的键盘列表中打开它，然后返回</string>
     <string name="setup_keyboard_warning">Android 会对你打开的每个键盘显示警告。Hex 会把你输入的内容留在这台手机上。</string>
-    <string name="setup_model_size">190 MB，Hex 只需下载这一次</string>
+    <string name="setup_model_size">Whisper 需下载 190 MB</string>
     <string name="setup_language">语言</string>
     <string name="setup_language_phone">%1$s，你手机的语言</string>
     <string name="setup_language_first">%1$s，你手机的首选语言。要用 %2$s 听写，请按住空格键。</string>
@@ -464,11 +464,11 @@
 
     <!-- 设置 › 听写 › 语音模型、TinyASR 模型下载以及上次听写一行。 -->
     <string name="settings_speech_model">语音模型</string>
-    <string name="model_download_title">当前模型下载</string>
-    <string name="speech_model_current">当前模型</string>
-    <string name="speech_model_current_detail">当前模型，保持不变</string>
-    <string name="speech_model_tiny_asr">TinyASR（测试）</string>
-    <string name="speech_model_tiny_asr_detail">在这台手机上对比用的测试模型。下载一个语言模型即可开始。</string>
+    <string name="model_download_title">Whisper 下载</string>
+    <string name="speech_model_current">Whisper</string>
+    <string name="speech_model_current_detail">Whisper small，和以前一样</string>
+    <string name="speech_model_tiny_asr">TinyASR</string>
+    <string name="speech_model_tiny_asr_detail">手机上的语音模型。下载你的语言模型即可开始。</string>
     <string name="tiny_asr_models">TinyASR 模型</string>
     <string name="tiny_asr_models_detail">下载或删除 TinyASR 的语言模型</string>
     <string name="tiny_asr_models_intro">TinyASR 只下载你选择的语言模型。所有内容都留在这台手机上，音频绝不会离开手机。</string>
@@ -480,11 +480,17 @@
     <string name="tiny_asr_no_space">存储空间不足</string>
     <string name="tiny_asr_stopped">下载已停止</string>
     <string name="last_dictation_line">上次听写：%1$d 毫秒 · %2$s</string>
-    <string name="dictation_model_current">当前模型</string>
+    <string name="dictation_model_current">Whisper</string>
     <string name="dictation_model_faster">更快的英语</string>
 
     <string name="languages_pinned">已固定</string>
     <string name="languages_recent">最近使用</string>
     <string name="language_pin_description">固定 %1$s</string>
     <string name="language_unpin_description">取消固定 %1$s</string>
+
+    <string name="tiny_asr_missing_notice">尚未下载 %1$s 的 TinyASR 模型。听写会使用 Whisper。</string>
+    <string name="tiny_asr_language_loading">正在下载 %1$s 的 TinyASR 模型 · %2$d%%</string>
+    <string name="tiny_asr_language_waiting">%1$s 的 TinyASR 模型：%2$d MB，连上 Wi-Fi 后自动开始下载。</string>
+    <string name="tiny_asr_language_problem">%1$s 的 TinyASR 模型：%2$s</string>
+    <string name="tiny_asr_language_ready">%1$s 的 TinyASR 模型已就绪 · %2$d MB</string>
 </resources>

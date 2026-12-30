@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
@@ -83,6 +84,8 @@ class MainActivity : ComponentActivity() {
     private var enabling: Boolean
         get() = prefs.getBoolean("enabling", false)
         set(value) { prefs.edit().putBoolean("enabling", value).apply() }
+    /** Bumped on resume so setup reads a speech-model/language choice changed in Settings. */
+    private var settingsRevision by mutableIntStateOf(0)
     private lateinit var capture: MicCapture
     private val changed = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = refresh()
@@ -123,14 +126,16 @@ class MainActivity : ComponentActivity() {
                 BackHandler(page == 2) { go(1) }
                 BackHandler(page == 1 && setup.ready) { go(3) }
                 val model = ModelStore.small.state.collectAsState().value
+                val modelChoice = remember(settingsRevision, page) { speech.speechModel }
                 if (page == 3) HexSettings(setup, speech, typing, model, ::modelRowAction,
                     phase, transcript, notice, ::dictate, { capture.cancel(sound = true) }, { transcript = "" }, { go(it) },
                     { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
                     startPage = startPage)
                 else SetupScreen(page, setup, ::go, ::askForMic,
                     enable = { enabling = true; startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
-                    choose = { imm.showInputMethodPicker() }, model = model, download = ::downloadModel, rowAction = ::modelRowAction,
-                    language = remember(LocalConfiguration.current) { speech.phoneLanguage })
+                    choose = { imm.showInputMethodPicker() }, model = model, rowAction = ::modelRowAction,
+                    modelChoice = modelChoice,
+                    language = remember(LocalConfiguration.current, settingsRevision, page) { speech.phoneLanguage })
             }
         }
     }
@@ -144,9 +149,7 @@ class MainActivity : ComponentActivity() {
             SpeechPhase.Transcribing -> Unit
         }
     }
-    /** The speech model's download, from setup's first tap: it waits for Wi-Fi on mobile data (ModelStore). */
-    private fun downloadModel() = ModelStore.small.download(this)
-    /** The speech model row's action: Download or Try again, or, while it waits for Wi-Fi, the download on mobile data. */
+    /** The Whisper model row's action: Download or Try again, or, while it waits for Wi-Fi, the download on mobile data. */
     private fun modelRowAction() {
         if (ModelStore.small.state.value == ModelStore.State.WaitingForWifi) ModelStore.small.useMobileData(this)
         else ModelStore.small.download(this)
@@ -174,7 +177,7 @@ class MainActivity : ComponentActivity() {
         }
     }
     override fun onResume() {
-        super.onResume(); refresh(); Updates.appOpened(this)
+        super.onResume(); refresh(); settingsRevision++; Updates.appOpened(this)
         // Labs › Pick the English model for this phone acts here, on a Hex screen, never from the keyboard.
         ModelChoiceStore(this).opened()
     }
@@ -207,7 +210,7 @@ internal fun HexTheme(content: @Composable () -> Unit) {
 
 @Composable
 private fun SetupScreen(page: Int, setup: Setup, go: (Int) -> Unit, ask: () -> Unit, enable: () -> Unit, choose: () -> Unit,
-                        model: ModelStore.State, download: () -> Unit, rowAction: () -> Unit,
+                        model: ModelStore.State, rowAction: () -> Unit, modelChoice: SpeechModelChoice,
                         language: PhoneLanguage) {
     val colors = MaterialTheme.colorScheme
     var text by remember(page) { mutableStateOf("") }
@@ -225,7 +228,7 @@ private fun SetupScreen(page: Int, setup: Setup, go: (Int) -> Unit, ask: () -> U
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                    if (page == 2) Practice(text, { text = it }, setup, choose, model)
+                    if (page == 2) Practice(text, { text = it }, setup, choose, model, modelChoice, language)
                     else {
                         // Moves on by itself once the last step is done here, as iPhone Hex's setup does
                         // (not when Back returns to a page that was already done).
@@ -250,7 +253,8 @@ private fun SetupScreen(page: Int, setup: Setup, go: (Int) -> Unit, ask: () -> U
                                 else -> R.string.setup_keyboard_off
                             }), setup.chosen)
                             HorizontalDivider(color = colors.outline)
-                            ModelRow(model, rowAction)
+                            if (modelChoice == SpeechModelChoice.TinyAsr) TinyAsrSetupRow(language.spoken)
+                            else ModelRow(model, rowAction)
                             HorizontalDivider(color = colors.outline)
                             SetupRow(stringResource(R.string.setup_language), languageNote(language), false)
                         }
@@ -268,8 +272,7 @@ private fun SetupScreen(page: Int, setup: Setup, go: (Int) -> Unit, ask: () -> U
                     Button(onClick = {
                         if (page == 2) { keyboard?.hide(); go(3) }
                         else {
-                            // The first tap starts the speech model's download, as Get started did.
-                            download()
+                            // A model downloads only from its own Download button, never as a side effect of this step.
                             when (next) {
                                 Next.Microphone, Next.MicrophoneSettings -> ask()
                                 Next.Keyboard -> enable()
@@ -290,8 +293,11 @@ private fun SetupScreen(page: Int, setup: Setup, go: (Int) -> Unit, ask: () -> U
 /** The try page: a field with Hex's keyboard up. A first dictation is confirmed, and when the smaller built-in model
  * wrote it (the download still running), that is said too, so its result isn't taken for Hex's own. */
 @Composable
-private fun Practice(text: String, change: (String) -> Unit, setup: Setup, choose: () -> Unit, model: ModelStore.State) {
+private fun Practice(text: String, change: (String) -> Unit, setup: Setup, choose: () -> Unit, model: ModelStore.State,
+                     modelChoice: SpeechModelChoice, language: PhoneLanguage) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val context = LocalContext.current
+    val tiny = rememberTinyAsrLanguageState(language.spoken)
     Spacer(Modifier.height(16.dp))
     Heading(stringResource(R.string.setup_try_title))
     Detail(stringResource(R.string.setup_try_detail))
@@ -313,12 +319,13 @@ private fun Practice(text: String, change: (String) -> Unit, setup: Setup, choos
     // Null until a dictation went in; then whether the smaller built-in model wrote it. The model is loaded for the
     // decode itself, so the download's state as the text goes in is the model that wrote it.
     var builtIn by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(last) {
+    LaunchedEffect(last, modelChoice) {
         val dictation = last
-        if (dictation != null && dictation !== before && dictation.place == DictationPlace.Keyboard && dictation.insertedMs != null)
+        if (modelChoice == SpeechModelChoice.Current && dictation != null && dictation !== before &&
+            dictation.place == DictationPlace.Keyboard && dictation.insertedMs != null)
             builtIn = model != ModelStore.State.Ready
     }
-    val note = when {
+    val note = if (modelChoice == SpeechModelChoice.Current) when {
         builtIn == true -> when (model) {
             is ModelStore.State.Loading -> stringResource(R.string.setup_try_built_in_loading, model.percent)
             ModelStore.State.Ready -> stringResource(R.string.setup_try_built_in_ready)
@@ -328,12 +335,46 @@ private fun Practice(text: String, change: (String) -> Unit, setup: Setup, choos
         model is ModelStore.State.Loading -> stringResource(R.string.setup_try_model_loading, model.percent)
         model is ModelStore.State.Retry || model == ModelStore.State.WaitingForWifi -> modelStatus(model)
         else -> null
-    }
+    } else null
     if (builtIn != null) {
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.setup_try_done), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
     }
     if (note != null) Detail(note)
+    if (modelChoice == SpeechModelChoice.TinyAsr && tiny.state != TinyRowState.Ready) {
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(tinyAsrStatusText(language.spoken, tiny.state, tiny.size), modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            tinyAsrActionRes(tiny.state)?.let { action ->
+                TextButton(onClick = { tinyAsrPerform(tiny.stores, tiny.state, context) }) { Text(stringResource(action)) }
+            }
+        }
+        if (tiny.state is TinyRowState.Loading) LinearProgressIndicator(progress = { tiny.state.percent / 100f },
+            modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.outline)
+    }
+}
+
+/** Setup's model row when TinyASR is standard: the language's model, with one tap to download it (or retry / use
+ * mobile data), never a download started by another button. */
+@Composable
+private fun TinyAsrSetupRow(language: DictationLanguage) {
+    val context = LocalContext.current
+    val tiny = rememberTinyAsrLanguageState(language)
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 54.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.settings_speech_model), fontWeight = FontWeight.Medium)
+                Text(tinyAsrStatusText(language, tiny.state, tiny.size),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            tinyAsrActionRes(tiny.state)?.let { action ->
+                TextButton(onClick = { tinyAsrPerform(tiny.stores, tiny.state, context) }) { Text(stringResource(action)) }
+            }
+        }
+        if (tiny.state is TinyRowState.Loading) LinearProgressIndicator(progress = { tiny.state.percent / 100f },
+            modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.outline)
+    }
 }
 
 @Composable private fun Heading(text: String) = Text(text, fontSize = 34.sp, lineHeight = 39.sp,
@@ -409,8 +450,8 @@ internal fun modelAction(state: ModelStore.State) = when (state) {
                 Text(if (state == ModelStore.State.Available) stringResource(R.string.setup_model_size) else modelStatus(state),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            // Setup's first tap starts the download; the row keeps Try again and, waiting for Wi-Fi, Use mobile data.
-            if (state != ModelStore.State.Available) modelAction(state)?.let { TextButton(onClick = download) { Text(stringResource(it)) } }
+            // The row offers Download itself (never started by another button), plus Try again or Use mobile data.
+            modelAction(state)?.let { TextButton(onClick = download) { Text(stringResource(it)) } }
         }
         if (state is ModelStore.State.Loading) LinearProgressIndicator(progress = { state.percent / 100f },
             modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.outline)

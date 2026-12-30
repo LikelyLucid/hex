@@ -16,7 +16,7 @@
     <string name="setup_keyboard_enabled">Выберите Hex в списке</string>
     <string name="setup_keyboard_off">Включите её в списке Android, затем вернитесь</string>
     <string name="setup_keyboard_warning">Android предупреждает о каждой клавиатуре, которую вы включаете. Hex хранит то, что вы печатаете, на этом телефоне.</string>
-    <string name="setup_model_size">190 МБ — единственная загрузка, нужная Hex</string>
+    <string name="setup_model_size">190 МБ для Whisper</string>
     <string name="setup_language">Язык</string>
     <string name="setup_language_phone">%1$s — язык вашего телефона</string>
     <string name="setup_language_first">%1$s — основной язык вашего телефона. Чтобы диктовать на других языках (%2$s), удерживайте пробел.</string>
@@ -498,11 +498,11 @@
 
     <!-- Настройки › Диктовка › Модель речи, загрузка моделей TinyASR и строка последнего диктанта. -->
     <string name="settings_speech_model">Модель речи</string>
-    <string name="model_download_title">Загрузка текущей модели</string>
-    <string name="speech_model_current">Текущая модель</string>
-    <string name="speech_model_current_detail">Текущая модель, без изменений</string>
-    <string name="speech_model_tiny_asr">TinyASR (тест)</string>
-    <string name="speech_model_tiny_asr_detail">Тестовая модель для сравнения на этом телефоне. Загрузите языковую модель, чтобы начать.</string>
+    <string name="model_download_title">Загрузка Whisper</string>
+    <string name="speech_model_current">Whisper</string>
+    <string name="speech_model_current_detail">Whisper small, как раньше</string>
+    <string name="speech_model_tiny_asr">TinyASR</string>
+    <string name="speech_model_tiny_asr_detail">Модель речи на устройстве. Загрузите модель своего языка, чтобы начать.</string>
     <string name="tiny_asr_models">Модели TinyASR</string>
     <string name="tiny_asr_models_detail">Загрузить или удалить языковые модели для TinyASR</string>
     <string name="tiny_asr_models_intro">TinyASR загружает только выбранные вами языковые модели. Всё остаётся на этом телефоне; аудио никогда его не покидает.</string>
@@ -514,11 +514,17 @@
     <string name="tiny_asr_no_space">Недостаточно места</string>
     <string name="tiny_asr_stopped">Загрузка остановлена</string>
     <string name="last_dictation_line">Последний диктант: %1$d мс · %2$s</string>
-    <string name="dictation_model_current">Текущая модель</string>
+    <string name="dictation_model_current">Whisper</string>
     <string name="dictation_model_faster">Быстрый английский</string>
 
     <string name="languages_pinned">Закреплённые</string>
     <string name="languages_recent">Недавние</string>
     <string name="language_pin_description">Закрепить %1$s</string>
     <string name="language_unpin_description">Открепить %1$s</string>
+
+    <string name="tiny_asr_missing_notice">Модель TinyASR для языка %1$s не загружена. Диктовка использует Whisper.</string>
+    <string name="tiny_asr_language_loading">Загрузка модели TinyASR для языка %1$s · %2$d%%</string>
+    <string name="tiny_asr_language_waiting">Модель TinyASR для языка %1$s: %2$d МБ. Начнётся сама по Wi-Fi.</string>
+    <string name="tiny_asr_language_problem">Модель TinyASR для языка %1$s: %2$s</string>
+    <string name="tiny_asr_language_ready">Модель TinyASR для языка %1$s готова · %2$d МБ</string>
 </resources>

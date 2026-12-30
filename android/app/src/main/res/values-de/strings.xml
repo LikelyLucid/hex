@@ -19,7 +19,7 @@
     <string name="setup_keyboard_enabled">Wähle Hex in der Liste</string>
     <string name="setup_keyboard_off">Schalte sie in der Liste von Android ein und komm dann zurück</string>
     <string name="setup_keyboard_warning">Android warnt bei jeder Tastatur, die du einschaltest. Hex behält, was du tippst, auf diesem Telefon.</string>
-    <string name="setup_model_size">190 MB, der einzige Download, den Hex braucht</string>
+    <string name="setup_model_size">190 MB für Whisper</string>
     <string name="setup_language">Sprache</string>
     <string name="setup_language_phone">%1$s, die Sprache deines Telefons</string>
     <string name="setup_language_first">%1$s, die erste Sprache deines Telefons. Um auf %2$s zu diktieren, halte die Leertaste.</string>
@@ -481,11 +481,11 @@
 
     <!-- Einstellungen › Diktat › Sprachmodell, TinyASR-Modelldownloads und die Zeile des letzten Diktats. -->
     <string name="settings_speech_model">Sprachmodell</string>
-    <string name="model_download_title">Download des aktuellen Modells</string>
-    <string name="speech_model_current">Aktuelles Modell</string>
-    <string name="speech_model_current_detail">Das aktuelle Modell, unverändert</string>
-    <string name="speech_model_tiny_asr">TinyASR (Test)</string>
-    <string name="speech_model_tiny_asr_detail">Testmodell zum Vergleichen auf diesem Telefon. Lade ein Sprachmodell herunter, um zu starten.</string>
+    <string name="model_download_title">Whisper-Download</string>
+    <string name="speech_model_current">Whisper</string>
+    <string name="speech_model_current_detail">Whisper small, wie bisher</string>
+    <string name="speech_model_tiny_asr">TinyASR</string>
+    <string name="speech_model_tiny_asr_detail">Sprachmodell auf dem Telefon. Lade das Modell deiner Sprache herunter, um zu starten.</string>
     <string name="tiny_asr_models">TinyASR-Modelle</string>
     <string name="tiny_asr_models_detail">Sprachmodelle für TinyASR herunterladen oder löschen</string>
     <string name="tiny_asr_models_intro">TinyASR lädt nur die Sprachmodelle herunter, die du auswählst. Alles bleibt auf diesem Telefon; Audio verlässt es nie.</string>
@@ -497,11 +497,17 @@
     <string name="tiny_asr_no_space">Nicht genug Speicherplatz</string>
     <string name="tiny_asr_stopped">Download angehalten</string>
     <string name="last_dictation_line">Letztes Diktat: %1$d ms · %2$s</string>
-    <string name="dictation_model_current">Aktuelles Modell</string>
+    <string name="dictation_model_current">Whisper</string>
     <string name="dictation_model_faster">Schnelleres Englisch</string>
 
     <string name="languages_pinned">Angeheftet</string>
     <string name="languages_recent">Zuletzt verwendet</string>
     <string name="language_pin_description">%1$s anheften</string>
     <string name="language_unpin_description">%1$s lösen</string>
+
+    <string name="tiny_asr_missing_notice">Das TinyASR-Modell für %1$s ist nicht heruntergeladen. Diktat verwendet Whisper.</string>
+    <string name="tiny_asr_language_loading">TinyASR-Modell für %1$s wird heruntergeladen · %2$d%%</string>
+    <string name="tiny_asr_language_waiting">TinyASR-Modell für %1$s: %2$d MB. Startet im WLAN von selbst.</string>
+    <string name="tiny_asr_language_problem">TinyASR-Modell für %1$s: %2$s</string>
+    <string name="tiny_asr_language_ready">TinyASR-Modell für %1$s bereit · %2$d MB</string>
 </resources>

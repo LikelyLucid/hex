@@ -14,7 +14,7 @@
     <string name="setup_keyboard_enabled">Listeden Hex\'i seçin</string>
     <string name="setup_keyboard_off">Android\'in listesinden açın, sonra geri dönün</string>
     <string name="setup_keyboard_warning">Android, açtığınız her klavye için uyarı gösterir. Hex, yazdıklarınızı bu telefonda tutar.</string>
-    <string name="setup_model_size">190 MB, Hex\'in ihtiyaç duyduğu tek indirme</string>
+    <string name="setup_model_size">Whisper için 190 MB</string>
     <string name="setup_language">Dil</string>
     <string name="setup_language_phone">%1$s, telefonunuzun dili</string>
     <string name="setup_language_first">%1$s, telefonunuzun ilk dili. Şu dilde dikte etmek için boşluk tuşunu basılı tutun: %2$s.</string>
@@ -475,11 +475,11 @@
 
     <!-- Ayarlar › Dikte › Konuşma modeli, TinyASR model indirmeleri ve son dikte satırı. -->
     <string name="settings_speech_model">Konuşma modeli</string>
-    <string name="model_download_title">Geçerli model indirmesi</string>
-    <string name="speech_model_current">Geçerli model</string>
-    <string name="speech_model_current_detail">Geçerli model, değişmeden</string>
-    <string name="speech_model_tiny_asr">TinyASR (test)</string>
-    <string name="speech_model_tiny_asr_detail">Bu telefonda karşılaştırmak için test modeli. Başlamak için bir dil modeli indirin.</string>
+    <string name="model_download_title">Whisper indirmesi</string>
+    <string name="speech_model_current">Whisper</string>
+    <string name="speech_model_current_detail">Whisper small, eskisi gibi</string>
+    <string name="speech_model_tiny_asr">TinyASR</string>
+    <string name="speech_model_tiny_asr_detail">Telefonda çalışan konuşma modeli. Başlamak için dilinizin modelini indirin.</string>
     <string name="tiny_asr_models">TinyASR modelleri</string>
     <string name="tiny_asr_models_detail">TinyASR için dil modellerini indirin veya silin</string>
     <string name="tiny_asr_models_intro">TinyASR yalnızca seçtiğiniz dil modellerini indirir. Her şey bu telefonda kalır; ses asla cihazdan çıkmaz.</string>
@@ -491,11 +491,17 @@
     <string name="tiny_asr_no_space">Yeterli depolama alanı yok</string>
     <string name="tiny_asr_stopped">İndirme durdu</string>
     <string name="last_dictation_line">Son dikte: %1$d ms · %2$s</string>
-    <string name="dictation_model_current">Geçerli model</string>
+    <string name="dictation_model_current">Whisper</string>
     <string name="dictation_model_faster">Daha hızlı İngilizce</string>
 
     <string name="languages_pinned">Sabitlenenler</string>
     <string name="languages_recent">Son kullanılanlar</string>
     <string name="language_pin_description">%1$s dilini sabitle</string>
     <string name="language_unpin_description">%1$s dilinin sabitlemesini kaldır</string>
+
+    <string name="tiny_asr_missing_notice">%1$s için TinyASR modeli indirilmedi. Dikte Whisper kullanıyor.</string>
+    <string name="tiny_asr_language_loading">%1$s için TinyASR modeli indiriliyor · %%%2$d</string>
+    <string name="tiny_asr_language_waiting">%1$s için TinyASR modeli: %2$d MB. Wi-Fi\'a bağlanınca kendiliğinden başlar.</string>
+    <string name="tiny_asr_language_problem">%1$s için TinyASR modeli: %2$s</string>
+    <string name="tiny_asr_language_ready">%1$s için TinyASR modeli hazır · %2$d MB</string>
 </resources>

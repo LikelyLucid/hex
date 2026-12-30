@@ -441,6 +441,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             Entry(stringResource(R.string.settings_speech_model), value = speechModelLabel(speechModel),
                                 action = { open(Page.SpeechModel) })
                             if (speechModel == SpeechModelChoice.TinyAsr) {
+                                TinyAsrMissingRow(automatic)
                                 Rule(); Entry(stringResource(R.string.tiny_asr_models),
                                     stringResource(R.string.tiny_asr_models_detail), action = { open(Page.TinyAsrModels) })
                             }
@@ -933,7 +934,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                     }
                     Page.SpeechModel -> {
                         Card {
-                            SpeechModelChoice.entries.forEachIndexed { index, choice ->
+                            // TinyASR is standard and comes first; Whisper stays available as the earlier choice.
+                            listOf(SpeechModelChoice.TinyAsr, SpeechModelChoice.Current).forEachIndexed { index, choice ->
                                 if (index != 0) Rule()
                                 Entry(speechModelLabel(choice), speechModelDetail(choice), if (choice == speechModel) "✓" else "",
                                     { speech.speechModel = choice }, titleLines = 1, noteLines = 3)
