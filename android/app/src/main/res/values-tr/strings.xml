@@ -472,4 +472,30 @@
     <string name="quick_hint">Konuşun, sonra Dikteyi bitir\'e dokunun</string>
     <string name="quick_copied">Kopyalandı. Yazdığınız yere yapıştırın.</string>
     <string name="quick_close">Kapat</string>
+
+    <!-- Ayarlar › Dikte › Konuşma modeli, TinyASR model indirmeleri ve son dikte satırı. -->
+    <string name="settings_speech_model">Konuşma modeli</string>
+    <string name="model_download_title">Geçerli model indirmesi</string>
+    <string name="speech_model_current">Geçerli model</string>
+    <string name="speech_model_current_detail">Geçerli model, değişmeden</string>
+    <string name="speech_model_tiny_asr">TinyASR (test)</string>
+    <string name="speech_model_tiny_asr_detail">Bu telefonda karşılaştırmak için test modeli. Başlamak için bir dil modeli indirin.</string>
+    <string name="tiny_asr_models">TinyASR modelleri</string>
+    <string name="tiny_asr_models_detail">TinyASR için dil modellerini indirin veya silin</string>
+    <string name="tiny_asr_models_intro">TinyASR yalnızca seçtiğiniz dil modellerini indirir. Her şey bu telefonda kalır; ses asla cihazdan çıkmaz.</string>
+    <string name="tiny_asr_size">%1$d MB</string>
+    <string name="tiny_asr_loading">%1$d MB indiriliyor · %%%2$d</string>
+    <string name="tiny_asr_waiting_wifi">%1$d MB. Wi-Fi\'a bağlanınca kendiliğinden başlar.</string>
+    <string name="tiny_asr_ready">Hazır · %1$d MB</string>
+    <string name="tiny_asr_no_connection">Bağlantı yok</string>
+    <string name="tiny_asr_no_space">Yeterli depolama alanı yok</string>
+    <string name="tiny_asr_stopped">İndirme durdu</string>
+    <string name="last_dictation_line">Son dikte: %1$d ms · %2$s</string>
+    <string name="dictation_model_current">Geçerli model</string>
+    <string name="dictation_model_faster">Daha hızlı İngilizce</string>
+
+    <string name="languages_pinned">Sabitlenenler</string>
+    <string name="languages_recent">Son kullanılanlar</string>
+    <string name="language_pin_description">%1$s dilini sabitle</string>
+    <string name="language_unpin_description">%1$s dilinin sabitlemesini kaldır</string>
 </resources>

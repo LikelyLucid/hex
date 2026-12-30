@@ -465,7 +465,11 @@ internal fun threadWords(t: LongArray) = "${t[6]} threads" + if (t.size >= 8) " 
  * "faster" or "standard". The only line of the report that says "faster". */
 internal fun fasterEnglishLine(on: Boolean, downloaded: Boolean, engine: Engine) =
     "Faster English dictation: ${if (on) "on" else "off"}, ${if (downloaded) "downloaded" else "not downloaded"}; " +
-        "the dictation language now uses ${if (engine == Engine.English && downloaded) "faster" else "standard"} dictation"
+        "the dictation language now uses ${when {
+            engine == Engine.TinyAsr -> "TinyASR (test)"
+            engine == Engine.English && downloaded -> "faster"
+            else -> "standard"
+        }} dictation"
 
 /** Labs › Pick the English model for this phone in the report: whether it is on, what it decided and when, the median it
  * decides on against the threshold, how far along the English dictations in a row are, and how many dictations didn't
@@ -564,10 +568,15 @@ private fun schedLine(parts: Map<String, String>) = parts.entries.joinToString("
 internal fun ranOn(ran: RanOn) = when (ran) {
     RanOn.Standard -> "standard dictation"
     RanOn.Faster -> "faster English dictation"
+    RanOn.TinyAsr -> "TinyASR (test)"
     RanOn.NoFile -> "standard dictation, as faster English dictation's download is missing or failed its check"
     RanOn.LowMemory -> "standard dictation, as the phone was low on memory for faster English dictation"
     RanOn.LoadFailed -> "standard dictation, as faster English dictation's model didn't load"
     RanOn.FasterFailed -> "standard dictation, after faster English dictation failed (its try is in the decode's time)"
+    RanOn.TinyNoFile -> "standard dictation, as TinyASR's model download is missing or failed its check"
+    RanOn.TinyLowMemory -> "standard dictation, as the phone was low on memory for TinyASR"
+    RanOn.TinyLoadFailed -> "standard dictation, as TinyASR's model didn't load"
+    RanOn.TinyFailed -> "standard dictation, after TinyASR failed (its try is in the decode's time)"
 }
 
 /** The last real dictation's durations (MicCapture's [DictationTimes]), or that there was none since Hex started. */

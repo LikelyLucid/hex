@@ -495,4 +495,30 @@
     <string name="quick_hint">Говорите, затем нажмите «Завершить диктовку»</string>
     <string name="quick_copied">Скопировано. Вставьте туда, где печатали.</string>
     <string name="quick_close">Закрыть</string>
+
+    <!-- Настройки › Диктовка › Модель речи, загрузка моделей TinyASR и строка последнего диктанта. -->
+    <string name="settings_speech_model">Модель речи</string>
+    <string name="model_download_title">Загрузка текущей модели</string>
+    <string name="speech_model_current">Текущая модель</string>
+    <string name="speech_model_current_detail">Текущая модель, без изменений</string>
+    <string name="speech_model_tiny_asr">TinyASR (тест)</string>
+    <string name="speech_model_tiny_asr_detail">Тестовая модель для сравнения на этом телефоне. Загрузите языковую модель, чтобы начать.</string>
+    <string name="tiny_asr_models">Модели TinyASR</string>
+    <string name="tiny_asr_models_detail">Загрузить или удалить языковые модели для TinyASR</string>
+    <string name="tiny_asr_models_intro">TinyASR загружает только выбранные вами языковые модели. Всё остаётся на этом телефоне; аудио никогда его не покидает.</string>
+    <string name="tiny_asr_size">%1$d МБ</string>
+    <string name="tiny_asr_loading">Загрузка %1$d МБ · %2$d%%</string>
+    <string name="tiny_asr_waiting_wifi">%1$d МБ. Начнётся сама по Wi-Fi.</string>
+    <string name="tiny_asr_ready">Готово · %1$d МБ</string>
+    <string name="tiny_asr_no_connection">Нет подключения</string>
+    <string name="tiny_asr_no_space">Недостаточно места</string>
+    <string name="tiny_asr_stopped">Загрузка остановлена</string>
+    <string name="last_dictation_line">Последний диктант: %1$d мс · %2$s</string>
+    <string name="dictation_model_current">Текущая модель</string>
+    <string name="dictation_model_faster">Быстрый английский</string>
+
+    <string name="languages_pinned">Закреплённые</string>
+    <string name="languages_recent">Недавние</string>
+    <string name="language_pin_description">Закрепить %1$s</string>
+    <string name="language_unpin_description">Открепить %1$s</string>
 </resources>

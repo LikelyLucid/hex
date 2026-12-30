@@ -34,6 +34,15 @@ FetchContent_Declare(whisper_cpp
           COMMAND ${PATCH_EXECUTABLE} -p1 -N -t -F0 -i ${CMAKE_CURRENT_LIST_DIR}/whisper-threadpool.patch
           COMMAND ${PATCH_EXECUTABLE} -p1 -N -t -F0 -i ${CMAKE_CURRENT_LIST_DIR}/whisper-language-choice.patch)
 FetchContent_MakeAvailable(whisper_cpp)
+if(ANDROID_ABI STREQUAL "x86_64")
+    # The software (TCG) x86_64 emulator is a test-only target; keep whisper.cpp/ggml scalar there so compiler
+    # vectorization does not trip its memory access checks under TCG. Phones (arm64-v8a) keep the full kernels.
+    foreach(TINY_AVX_TARGET whisper ggml ggml-base ggml-cpu)
+        if(TARGET ${TINY_AVX_TARGET})
+            target_compile_options(${TINY_AVX_TARGET} PRIVATE -fno-vectorize -fno-slp-vectorize -fno-unroll-loops)
+        endif()
+    endforeach()
+endif()
 
 add_library(hexspeech SHARED hexspeech.cpp)
 target_compile_features(hexspeech PRIVATE cxx_std_17)
@@ -78,3 +87,47 @@ target_link_libraries(hexenglish PRIVATE -Wl,--start-group ${BINARY_DIR}/src/lib
 target_link_options(hexenglish PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL)
 add_custom_command(TARGET hexenglish POST_BUILD VERBATIM
     COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DLIB=$<TARGET_FILE:hexenglish> -P ${CMAKE_CURRENT_LIST_DIR}/check-imports.cmake)
+
+# TinyASR (test speech model), pinned at https://github.com/dkaraush/tinyasr commit
+# c2e03f26442ab2e4b9e14c3919a85eede2f86d84. Its source is vendored below app/src/main/cpp/tinyasr because the
+# upstream tarball also carries 1.3 GB of model files that are downloaded on demand instead. It has no dependencies
+# and no build.rs; the C API builds its static library with Cargo for arm64-v8a (phones) and x86_64 (emulator only).
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(TINYASR_RUST_TARGET "aarch64-linux-android")
+    set(TINYASR_RUST_CC_ENV "CC_aarch64_linux_android=${CMAKE_C_COMPILER}")
+    set(TINYASR_RUST_AR_ENV "AR_aarch64_linux_android=${CMAKE_AR}")
+    set(TINYASR_RUST_LINKER_ENV "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=${CMAKE_C_COMPILER}")
+elseif(ANDROID_ABI STREQUAL "x86_64")
+    set(TINYASR_RUST_TARGET "x86_64-linux-android")
+    set(TINYASR_RUST_CC_ENV "CC_x86_64_linux_android=${CMAKE_C_COMPILER}")
+    set(TINYASR_RUST_AR_ENV "AR_x86_64_linux_android=${CMAKE_AR}")
+    set(TINYASR_RUST_LINKER_ENV "CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER=${CMAKE_C_COMPILER}")
+else()
+    message(FATAL_ERROR "TinyASR is built for arm64-v8a and x86_64 only, not ${ANDROID_ABI}")
+endif()
+find_program(CARGO_EXECUTABLE NAMES cargo HINTS "$ENV{HOME}/.cargo/bin" "$ENV{CARGO_HOME}/bin" REQUIRED)
+set(TINYASR_WORK "${CMAKE_CURRENT_BINARY_DIR}/tinyasr-work")
+set(TINYASR_LIB "${TINYASR_WORK}/target/${TINYASR_RUST_TARGET}/release/libtinyasr.a")
+file(GLOB_RECURSE TINYASR_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/tinyasr/src/*.rs"
+    "${CMAKE_CURRENT_LIST_DIR}/tinyasr/Cargo.toml")
+add_custom_command(
+    OUTPUT "${TINYASR_LIB}"
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "${TINYASR_WORK}/src"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_LIST_DIR}/tinyasr" "${TINYASR_WORK}/src"
+    COMMAND ${CMAKE_COMMAND} -E env ${TINYASR_RUST_CC_ENV} ${TINYASR_RUST_AR_ENV} ${TINYASR_RUST_LINKER_ENV}
+        CARGO_BUILD_JOBS=2 "${CARGO_EXECUTABLE}" build --release --offline --features c-api
+        --target "${TINYASR_RUST_TARGET}" --target-dir "${TINYASR_WORK}/target"
+        --manifest-path "${TINYASR_WORK}/src/Cargo.toml"
+    DEPENDS ${TINYASR_SOURCES}
+    COMMENT "Building tinyasr ${TINYASR_RUST_TARGET} static library"
+    VERBATIM)
+add_custom_target(tinyasr_build DEPENDS "${TINYASR_LIB}")
+
+add_library(hextinyasr SHARED hextinyasr.cpp)
+add_dependencies(hextinyasr tinyasr_build)
+target_compile_features(hextinyasr PRIVATE cxx_std_17)
+target_include_directories(hextinyasr PRIVATE ${CMAKE_CURRENT_LIST_DIR}/tinyasr/include)
+target_link_libraries(hextinyasr PRIVATE "${TINYASR_LIB}" android log)
+target_link_options(hextinyasr PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384)
+add_custom_command(TARGET hextinyasr POST_BUILD VERBATIM
+    COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DLIB=$<TARGET_FILE:hextinyasr> -P ${CMAKE_CURRENT_LIST_DIR}/check-imports.cmake)

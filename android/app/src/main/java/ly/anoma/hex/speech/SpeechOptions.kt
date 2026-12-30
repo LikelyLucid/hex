@@ -59,7 +59,9 @@ internal enum class DictationLanguage(val code: String, val label: String, val l
     // Indonesian is typed on the English keys, with no typing model of its own yet, as Polski is. Its name is the one
     // Android gives it in its own language.
     Indonesian("id", "Indonesia", null),
-    Greek("el", "Ελληνικά", Spoken.Greek);
+    Greek("el", "Ελληνικά", Spoken.Greek),
+    // Vietnamese is a dictation language without a layout or typing model, as Nederlands and 中文 are.
+    Vietnamese("vi", "Tiếng Việt", null);
 
     companion object {
         fun matching(code: String?): DictationLanguage? = when (code) {
@@ -153,7 +155,9 @@ internal data class SpeechOptions(val style: Style, val spoken: DictationLanguag
                                    val candidates: List<DictationLanguage> = emptyList(),
                                    /** Labs › Dictation › Words in the field: terms read from the field as this dictation
                                     * started ([FieldWords]), hints for it alone and never forced spellings. */
-                                   val fieldHints: List<String> = emptyList()) {
+                                   val fieldHints: List<String> = emptyList(),
+                                   /** Settings › Speech model: today's model ([Current], the default) or tinyasr ([TinyAsr]). */
+                                   val speechModel: SpeechModelChoice = SpeechModelChoice.Current) {
     /** The languages the standard model may write in, [spoken] first. */
     val languages get() = candidates.ifEmpty { listOf(spoken) }
     /** These options once the decode chose [heard] among [candidates]: the text is formatted and inserted in it, and it
@@ -170,6 +174,15 @@ internal data class SpeechOptions(val style: Style, val spoken: DictationLanguag
     /** These options with the terms Words in the field read; a translated dictation hints none of them. */
     fun withFieldHints(terms: List<String>) = if (translate) this else copy(fieldHints = terms)
 }
+
+/** Settings › Speech model. [Current] is the unchanged default (Whisper small / faster English as before). */
+internal enum class SpeechModelChoice { Current, TinyAsr }
+
+/** The model that actually made a dictation's text, for the small last-dictation line kept in Settings. */
+internal enum class DictationModel { Current, Faster, TinyAsr }
+
+/** The last dictation that produced text: its model and the wall time the final text took, kept on the phone only. */
+internal data class LastDictation(val model: DictationModel, val decodeMs: Long)
 
 /** The recognizers' hints: the custom terms alone unless the lab is on and the dictation isn't translated,
  * then the terms and the learned spellings, deduplicated and capped. */
@@ -263,6 +276,19 @@ internal class SpeechPreferences(private val context: Context) {
         get() = WordReplacements.decode(prefs.getString("wordReplacements", null).orEmpty())
         set(value) { prefs.edit().putString("wordReplacements", WordReplacements.encode(WordReplacements.valid(value))).apply() }
     // Labs › Faster English dictation, off by default: English dictations use the downloaded faster model once it is there.
+    var speechModel: SpeechModelChoice
+        get() = SpeechModelChoice.entries.firstOrNull { it.name == prefs.getString("speechModel", null) } ?: SpeechModelChoice.Current
+        set(value) { prefs.edit().putString("speechModel", value.name).apply() }
+    // The last dictation's model and decode time, persisted in "speech" (no audio or words), shown small in Settings.
+    val lastDictation: LastDictation?
+        get() {
+            val model = DictationModel.entries.firstOrNull { it.name == prefs.getString("lastDictationModel", null) } ?: return null
+            val ms = prefs.getLong("lastDictationMs", -1)
+            return if (ms < 0) null else LastDictation(model, ms)
+        }
+    fun recordLastDictation(model: DictationModel, decodeMs: Long) {
+        prefs.edit().putString("lastDictationModel", model.name).putLong("lastDictationMs", decodeMs.coerceAtLeast(0)).apply()
+    }
     var fastEnglish: Boolean
         get() = prefs.getBoolean("fastEnglish", false)
         set(value) { prefs.edit().putBoolean("fastEnglish", value).apply() }
@@ -312,6 +338,6 @@ internal class SpeechPreferences(private val context: Context) {
         val vocabulary = forcedSpellings(terms, learned, learnFixes, translated)
         return SpeechOptions(style, spoken, clean, translated, lowercase, endWithPeriod, formatLists, spokenPunctuation,
             vocabulary, fastEnglish, learned, learnFixes, recognitionHints(terms, learned, learnFixes, translated),
-            if (customVocabulary) wordReplacements else emptyList(), candidates)
+            if (customVocabulary) wordReplacements else emptyList(), candidates, speechModel = speechModel)
     }
 }

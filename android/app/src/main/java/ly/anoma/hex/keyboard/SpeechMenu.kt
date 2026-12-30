@@ -1,15 +1,18 @@
 package ly.anoma.hex.keyboard
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.media.AudioManager
 import android.util.TypedValue
 import android.view.Gravity
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import ly.anoma.hex.R
 import ly.anoma.hex.label
 import ly.anoma.hex.speech.DictationLanguage
+import ly.anoma.hex.speech.LanguagePins
 import ly.anoma.hex.speech.SpokenCleanup
 import ly.anoma.hex.speech.Style
 import ly.anoma.hex.useInter
@@ -99,18 +102,37 @@ internal class SpeechMenu(context: Context, private val ime: HexKeyboard,
             Page.Style -> Style.entries.forEach { value -> row(s(value.label), if (prefs.style == value) chosen else "") {
                 prefs.style = value; home()
             } }
-            // Labs › Keyboard › Recent languages first: the last languages picked here lead, after Automatic. Off, the
-            // order is fixed and nothing is recorded.
+            // Pinned languages lead under their heading, then (until anything is pinned) recently used ones (at most
+            // three) under theirs; Automatic stays at the very top. Labs › Keyboard › Recent languages first keeps
+            // ordering the rest after these, and records its own picks too.
             Page.Language -> {
-                val recent = ime.feedback.recentLanguagesFirst
-                val languages = if (recent) DictationLanguage.recentFirst(prefs.recentLanguages) else DictationLanguage.entries
-                (listOf(null) + languages).forEach { value ->
-                    row(value?.label ?: automatic(choices = true), if (prefs.language == value) chosen else "") {
-                        prefs.language = value; ime.nextEnglish = null
-                        if (recent && value != null) prefs.recentLanguages = DictationLanguage.recorded(prefs.recentLanguages, value)
-                        close()
+                val recentLab = ime.feedback.recentLanguagesFirst
+                val ordered = if (recentLab) DictationLanguage.recentFirst(prefs.recentLanguages) else DictationLanguage.entries
+                val pinned = LanguagePins.pinned(context)
+                val recent = LanguagePins.recent(context)
+                val arrangement = LanguagePins.arrange(ordered.map { it.code }, pinned, recent)
+                val byCode = ordered.associateBy { it.code }
+                fun pick(value: DictationLanguage?) {
+                    prefs.language = value; ime.nextEnglish = null
+                    if (value != null) {
+                        LanguagePins.recordUsed(context, value.code)
+                        if (recentLab) prefs.recentLanguages = DictationLanguage.recorded(prefs.recentLanguages, value)
                     }
+                    close()
                 }
+                fun languageRow(value: DictationLanguage, isPinned: Boolean) = pinRow(value.label,
+                    if (prefs.language == value) chosen else "", isPinned,
+                    onPin = { LanguagePins.togglePinned(context, value.code); show(Page.Language) },
+                    click = { pick(value) })
+                row(automatic(choices = true), if (prefs.language == null) chosen else "") { pick(null) }
+                if (arrangement.pinned.isNotEmpty()) {
+                    heading(s(R.string.languages_pinned))
+                    arrangement.pinned.forEach { code -> byCode[code]?.let { languageRow(it, true) } }
+                } else if (arrangement.recent.isNotEmpty()) {
+                    heading(s(R.string.languages_recent))
+                    arrangement.recent.forEach { code -> byCode[code]?.let { languageRow(it, false) } }
+                }
+                arrangement.rest.forEach { code -> byCode[code]?.let { languageRow(it, false) } }
             }
             Page.NextDictation -> listOf(true, false).forEach { english ->
                 row(s(if (english) R.string.keyboard_paste_english else R.string.keyboard_paste_spoken),
@@ -121,6 +143,51 @@ internal class SpeechMenu(context: Context, private val ime: HexKeyboard,
             Page.Accents -> Unit
             Page.Clipboard -> clipboard.fill()
         }
+    }
+
+    private fun heading(text: String) {
+        body.addView(TextView(context).apply {
+            this.text = text
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f)
+            useInter(500)
+            setTextColor(context.getColor(R.color.quiet))
+            setPadding(dp(16), dp(10), dp(16), dp(2))
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+    }
+
+    /** A language row with its visible pin button; the title chooses the language, the pin pins or unpins it. */
+    private fun pinRow(label: String, value: String, pinned: Boolean, onPin: () -> Unit, click: () -> Unit) {
+        val line = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(44); setPadding(dp(4), 0, dp(4), 0)
+        }
+        val pick = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(44); isFocusable = true
+            setPadding(dp(12), dp(4), dp(4), dp(4))
+            contentDescription = if (value.isEmpty()) label else label + ", " + value.trimEnd(' ', '›')
+            setOnClickListener { click() }
+        }
+        fun text(s: String, weight: Int, color: Int) = TextView(context).apply {
+            text = s; setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f); useInter(weight); includeFontPadding = false
+            setTextColor(context.getColor(color)); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        pick.addView(text(label, 500, R.color.ink), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        pick.addView(text(value, 450, R.color.quiet))
+        line.addView(pick, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val pin = ImageView(context).apply {
+            setImageResource(R.drawable.ic_pin)
+            imageTintList = ColorStateList.valueOf(context.getColor(if (pinned) R.color.ink else R.color.quiet))
+            alpha = if (pinned) 1f else 0.55f
+            contentDescription = context.getString(
+                if (pinned) R.string.language_unpin_description else R.string.language_pin_description, label)
+            isFocusable = true; isClickable = true
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setOnClickListener { onPin() }
+        }
+        line.addView(pin, LinearLayout.LayoutParams(dp(44), dp(44)))
+        body.addView(line)
     }
 
     /** Android chooses the stream (media while something plays, else its default), as a volume key would; ADJUST_SAME

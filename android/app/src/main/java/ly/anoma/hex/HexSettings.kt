@@ -69,10 +69,12 @@ private enum class Page(val title: Int) {
     Feedback(R.string.feedback_send_feedback), Diagnostics(R.string.diagnostics),
     Replacements(R.string.words_replacements), WordsFile(R.string.words_file), KeyColors(R.string.key_color),
     HoldDelays(R.string.hold_delay), Holds(R.string.hold_space), Sounds(R.string.dictation_sound),
-    HardwareShortcuts(R.string.hardware_shortcut);
+    HardwareShortcuts(R.string.hardware_shortcut), SpeechModel(R.string.settings_speech_model),
+    TinyAsrModels(R.string.tiny_asr_models);
     val parent get() = when (this) {
         Diagnostics, KeyColors, HoldDelays, Holds, Sounds, HardwareShortcuts -> Labs
-        Language, Styles, Replacements, WordsFile -> Dictation
+        Language, Styles, Replacements, WordsFile, SpeechModel -> Dictation
+        TinyAsrModels -> SpeechModel
         Layout, Height -> Keyboard
         Policy, Licences -> Privacy
         Licence -> Licences
@@ -152,7 +154,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     // Observe them even while trying the keyboard inside this page.
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(context) {
-        val stores = listOf("speech", "typing", AdaptiveTouchStore.FILE, ModelChoiceStore.FILE).map { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
+        val stores = listOf("speech", "typing", AdaptiveTouchStore.FILE, ModelChoiceStore.FILE, LanguagePins.FILE).map { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
         val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> revision++ }
         stores.forEach { it.registerOnSharedPreferenceChangeListener(changed) }
         onDispose { stores.forEach { it.unregisterOnSharedPreferenceChangeListener(changed) } }
@@ -189,6 +191,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val signature = remember(revision) { speech.signature }
     val signatureSameLine = remember(revision) { speech.signatureSameLine }
     val fastEnglish = remember(revision) { speech.fastEnglish }
+    val speechModel = remember(revision) { speech.speechModel }
+    val lastDictation = remember(revision) { speech.lastDictation }
     val pickModel = remember(revision) { speech.pickModel }
     // Labs › Pick the English model for this phone chose faster English dictation, and nobody turned it off since.
     val chosenForPhone = remember(revision) { pickModel && !speech.fastEnglishOffByHand && ModelChoiceStore(context).state.decided }
@@ -434,8 +438,15 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             WordsRows(speech, words, revision, customVocabulary, { open(Page.Replacements) }, { open(Page.WordsFile) })
                         }
                         Card {
+                            Entry(stringResource(R.string.settings_speech_model), value = speechModelLabel(speechModel),
+                                action = { open(Page.SpeechModel) })
+                            if (speechModel == SpeechModelChoice.TinyAsr) {
+                                Rule(); Entry(stringResource(R.string.tiny_asr_models),
+                                    stringResource(R.string.tiny_asr_models_detail), action = { open(Page.TinyAsrModels) })
+                            }
+                            Rule()
                             val action = modelAction(model)
-                            Entry(stringResource(R.string.model_title), modelStatus(model), action?.let { stringResource(it) } ?: "",
+                            Entry(stringResource(R.string.model_download_title), modelStatus(model), action?.let { stringResource(it) } ?: "",
                                 if (action != null) download else null)
                             // Not while Automatic chooses among several languages: those dictations all use today's model.
                             // Chosen for this phone (Labs › Pick the English model for this phone), the line says what is
@@ -449,6 +460,11 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 ModelStore.State.Available -> null
                             } else if (english == ModelStore.State.Ready) stringResource(R.string.fast_english_in_use) else null
                             if (line != null) { Rule(); Entry(line, action = { open(Page.Labs) }, titleLines = 3) }
+                            lastDictation?.let { last ->
+                                Rule()
+                                Label(lastDictationText(last), size = 13, muted = true, lines = 2,
+                                    mod = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+                            }
                         }
                     }
                     Page.Keyboard -> {
@@ -915,21 +931,83 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                             Entry(stringResource(it.label), value = if (it == style) "✓" else "", action = { speech.style = it; open(Page.Dictation) })
                         }
                     }
-                    Page.Language, Page.Layout -> Card {
+                    Page.SpeechModel -> {
+                        Card {
+                            SpeechModelChoice.entries.forEachIndexed { index, choice ->
+                                if (index != 0) Rule()
+                                Entry(speechModelLabel(choice), speechModelDetail(choice), if (choice == speechModel) "✓" else "",
+                                    { speech.speechModel = choice }, titleLines = 1, noteLines = 3)
+                            }
+                        }
+                        if (speechModel == SpeechModelChoice.TinyAsr) {
+                            Spacer(Modifier.height(8.dp))
+                            Card {
+                                Entry(stringResource(R.string.tiny_asr_models), stringResource(R.string.tiny_asr_models_detail),
+                                    action = { open(Page.TinyAsrModels) })
+                            }
+                        }
+                    }
+                    Page.TinyAsrModels -> TinyAsrModelsPage()
+                    Page.Language, Page.Layout -> {
                         val layout = page == Page.Layout
-                        // Layouts and dictation languages are separate lists that happen to match today.
-                        val choices: List<Triple<String?, Boolean, () -> Unit>> =
-                            if (layout) (listOf(null) + Spoken.available(arabicLayout, koreanLayout)).map { Triple(it?.label, it == selectedLayout, { typing.layout = it }) }
-                            else (listOf(null) + DictationLanguage.entries).map { Triple(it?.label, it == selectedLanguage, { speech.language = it }) }
-                        choices.forEachIndexed { i, (label, chosen, pick) ->
-                            if (i != 0) Rule()
-                            // Automatic dictates in one language it picks, never the one spoken: its entry says which, now.
-                            // With Labs › Automatic listens for the language, it lists the ones it chooses among.
-                            Entry(label ?: stringResource(R.string.settings_automatic),
-                                if (label != null) null else if (layout) stringResource(R.string.settings_layout_automatic_detail)
-                                else if (automaticChoices.size > 1) languageList
-                                else languageList + " · " + stringResource(R.string.dictation_language_automatic_detail),
-                                if (chosen) "✓" else "", { pick(); open(page.parent) })
+                        // Pinned languages come first, then (until anything is pinned) recently used ones at most three;
+                        // the rest keeps its order. A pin is shared by both lists wherever its language exists in them.
+                        val pinnedCodes = remember(revision) { LanguagePins.pinned(context) }
+                        val recentCodes = remember(revision) { LanguagePins.recent(context) }
+                        val options: List<LanguageOption> = if (layout) {
+                            Spoken.available(arabicLayout, koreanLayout).map { layoutLanguage ->
+                                LanguageOption(layoutLanguage.code, layoutLanguage.label, layoutLanguage == selectedLayout) {
+                                    typing.layout = layoutLanguage
+                                    LanguagePins.recordUsed(context, layoutLanguage.code)
+                                    open(page.parent)
+                                }
+                            }
+                        } else {
+                            DictationLanguage.entries.map { language ->
+                                LanguageOption(language.code, language.label, language == selectedLanguage) {
+                                    speech.language = language
+                                    LanguagePins.recordUsed(context, language.code)
+                                    open(page.parent)
+                                }
+                            }
+                        }
+                        val arrangement = LanguagePins.arrange(options.map { it.code }, pinnedCodes, recentCodes)
+                        val byCode = options.associateBy { it.code }
+                        val togglePin: (String) -> Unit = { code -> LanguagePins.togglePinned(context, code) }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Card {
+                                // Automatic dictates in one language it picks, never the one spoken: its entry says which, now.
+                                // With Labs › Automatic listens for the language, it lists the ones it chooses among.
+                                Entry(stringResource(R.string.settings_automatic),
+                                    if (layout) stringResource(R.string.settings_layout_automatic_detail)
+                                    else if (automaticChoices.size > 1) languageList
+                                    else languageList + " · " + stringResource(R.string.dictation_language_automatic_detail),
+                                    if (if (layout) selectedLayout == null else selectedLanguage == null) "✓" else "",
+                                    { if (layout) typing.layout = null else speech.language = null; open(page.parent) })
+                            }
+                            if (arrangement.pinned.isNotEmpty()) {
+                                LanguageHeading(stringResource(R.string.languages_pinned))
+                                Card {
+                                    arrangement.pinned.forEachIndexed { index, code ->
+                                        if (index != 0) Rule()
+                                        LanguageOptionRow(byCode.getValue(code), pinned = true) { togglePin(code) }
+                                    }
+                                }
+                            } else if (arrangement.recent.isNotEmpty()) {
+                                LanguageHeading(stringResource(R.string.languages_recent))
+                                Card {
+                                    arrangement.recent.forEachIndexed { index, code ->
+                                        if (index != 0) Rule()
+                                        LanguageOptionRow(byCode.getValue(code), pinned = false) { togglePin(code) }
+                                    }
+                                }
+                            }
+                            if (arrangement.rest.isNotEmpty()) Card {
+                                arrangement.rest.forEachIndexed { index, code ->
+                                    if (index != 0) Rule()
+                                    LanguageOptionRow(byCode.getValue(code), pinned = false) { togglePin(code) }
+                                }
+                            }
                         }
                     }
                     Page.Policy, Page.Licences, Page.Licence -> {

@@ -193,6 +193,8 @@ internal class MicCapture(
      * microphone is opened with, so Android counts it for the app that asked (null: Hex's own). */
     fun start(options: SpeechOptions, field: Int = 0, end: SpeechEnd? = null, audio: Context? = null) {
         if (active != null) return
+        // The language list's Recent heading (before anything is pinned) follows what is dictated too.
+        runCatching { LanguagePins.recordUsed(context, options.spoken.code) }
         val ticket = Ticket(options, field, end, audio)
         DictationSounds.prepare(context)?.let { ticket.sounds = true; ticket.guardMs = it; ticket.startPending = true }
         active = ticket
@@ -288,6 +290,10 @@ internal class MicCapture(
             next.spent?.let {
                 val times = durations(next, it, if (next.text != null) System.nanoTime() else 0L)
                 lastDictation.value = times
+                // Settings › Speech model's small line: only the last dictation's model and decode time, no audio or words.
+                if (next.text != null) try {
+                    SpeechPreferences(context).recordLastDictation(dictationModel(it.ran), times.decodeEndedMs - times.decodeStartedMs)
+                } catch (_: Exception) {}
                 // Labs › Pick the English model for this phone: numbers only, and never at a dictation's cost.
                 try { recognizer.timed(times, next.options) } catch (_: Exception) {}
             }

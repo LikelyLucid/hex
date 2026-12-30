@@ -478,4 +478,30 @@
     <string name="quick_hint">Sprich und tippe dann auf „Diktat beenden“</string>
     <string name="quick_copied">Kopiert. Füge es dort ein, wo du getippt hast.</string>
     <string name="quick_close">Schließen</string>
+
+    <!-- Einstellungen › Diktat › Sprachmodell, TinyASR-Modelldownloads und die Zeile des letzten Diktats. -->
+    <string name="settings_speech_model">Sprachmodell</string>
+    <string name="model_download_title">Download des aktuellen Modells</string>
+    <string name="speech_model_current">Aktuelles Modell</string>
+    <string name="speech_model_current_detail">Das aktuelle Modell, unverändert</string>
+    <string name="speech_model_tiny_asr">TinyASR (Test)</string>
+    <string name="speech_model_tiny_asr_detail">Testmodell zum Vergleichen auf diesem Telefon. Lade ein Sprachmodell herunter, um zu starten.</string>
+    <string name="tiny_asr_models">TinyASR-Modelle</string>
+    <string name="tiny_asr_models_detail">Sprachmodelle für TinyASR herunterladen oder löschen</string>
+    <string name="tiny_asr_models_intro">TinyASR lädt nur die Sprachmodelle herunter, die du auswählst. Alles bleibt auf diesem Telefon; Audio verlässt es nie.</string>
+    <string name="tiny_asr_size">%1$d MB</string>
+    <string name="tiny_asr_loading">%1$d MB werden heruntergeladen · %2$d%%</string>
+    <string name="tiny_asr_waiting_wifi">%1$d MB. Startet im WLAN von selbst.</string>
+    <string name="tiny_asr_ready">Bereit · %1$d MB</string>
+    <string name="tiny_asr_no_connection">Keine Verbindung</string>
+    <string name="tiny_asr_no_space">Nicht genug Speicherplatz</string>
+    <string name="tiny_asr_stopped">Download angehalten</string>
+    <string name="last_dictation_line">Letztes Diktat: %1$d ms · %2$s</string>
+    <string name="dictation_model_current">Aktuelles Modell</string>
+    <string name="dictation_model_faster">Schnelleres Englisch</string>
+
+    <string name="languages_pinned">Angeheftet</string>
+    <string name="languages_recent">Zuletzt verwendet</string>
+    <string name="language_pin_description">%1$s anheften</string>
+    <string name="language_unpin_description">%1$s lösen</string>
 </resources>
