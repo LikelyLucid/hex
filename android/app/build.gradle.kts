@@ -102,7 +102,7 @@ android {
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
-        applicationId = "ly.anoma.hex"
+        applicationId = "ly.anoma.hex.tinyasr"
         minSdk = 31
         targetSdk = 36
         versionCode = 8

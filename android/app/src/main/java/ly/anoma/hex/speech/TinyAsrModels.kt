@@ -85,24 +85,6 @@ internal object TinyAsrModels {
     fun languagesOf(model: TinyAsrModel): List<DictationLanguage> =
         DictationLanguage.entries.filter { mapping[it]?.model == model }
 
-    /** Models for the TinyASR models page: models serving pinned languages first (in pin order), else models serving the
-     * recent languages (at most three), then the remaining models in their usual order. Only dictation languages
-     * TinyASR has models for count; a layout-only pin (Arabic, Korean) is ignored here. */
-    class ModelOrder(val pinned: List<TinyAsrModel>, val recent: List<TinyAsrModel>, val rest: List<TinyAsrModel>)
-
-    fun ordered(pinnedCodes: List<String>, recentCodes: List<String>): ModelOrder {
-        fun modelsOf(codes: List<String>, limit: Int? = null): List<TinyAsrModel> {
-            val models = codes.mapNotNull { code -> DictationLanguage.matching(code)?.let { forLanguage(it).model } }.distinct()
-            return if (limit != null) models.take(limit) else models
-        }
-        val pinned = modelsOf(pinnedCodes)
-        if (pinned.isNotEmpty()) return ModelOrder(pinned, emptyList(), TinyAsrModel.entries - pinned.toSet())
-        val recentLanguages = recentCodes.mapNotNull { DictationLanguage.matching(it) }.distinct()
-            .take(LanguagePins.RECENT_SHOWN)
-        val recent = recentLanguages.map { forLanguage(it).model }.distinct()
-        return ModelOrder(emptyList(), recent, TinyAsrModel.entries - recent.toSet())
-    }
-
     /** Deletes a language model; shared support files go too once no language model is installed or downloading. */
     fun delete(context: Context, model: TinyAsrModel) {
         store(model).delete(context)

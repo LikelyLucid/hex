@@ -154,7 +154,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     // Observe them even while trying the keyboard inside this page.
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(context) {
-        val stores = listOf("speech", "typing", AdaptiveTouchStore.FILE, ModelChoiceStore.FILE, LanguagePins.FILE).map { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
+        val stores = listOf("speech", "typing", AdaptiveTouchStore.FILE, ModelChoiceStore.FILE).map { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
         val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> revision++ }
         stores.forEach { it.registerOnSharedPreferenceChangeListener(changed) }
         onDispose { stores.forEach { it.unregisterOnSharedPreferenceChangeListener(changed) } }
@@ -950,66 +950,21 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                         }
                     }
                     Page.TinyAsrModels -> TinyAsrModelsPage()
-                    Page.Language, Page.Layout -> {
+                    Page.Language, Page.Layout -> Card {
                         val layout = page == Page.Layout
-                        // Pinned languages come first, then (until anything is pinned) recently used ones at most three;
-                        // the rest keeps its order. A pin is shared by both lists wherever its language exists in them.
-                        val pinnedCodes = remember(revision) { LanguagePins.pinned(context) }
-                        val recentCodes = remember(revision) { LanguagePins.recent(context) }
-                        val options: List<LanguageOption> = if (layout) {
-                            Spoken.available(arabicLayout, koreanLayout).map { layoutLanguage ->
-                                LanguageOption(layoutLanguage.code, layoutLanguage.label, layoutLanguage == selectedLayout) {
-                                    typing.layout = layoutLanguage
-                                    LanguagePins.recordUsed(context, layoutLanguage.code)
-                                    open(page.parent)
-                                }
-                            }
-                        } else {
-                            DictationLanguage.entries.map { language ->
-                                LanguageOption(language.code, language.label, language == selectedLanguage) {
-                                    speech.language = language
-                                    LanguagePins.recordUsed(context, language.code)
-                                    open(page.parent)
-                                }
-                            }
-                        }
-                        val arrangement = LanguagePins.arrange(options.map { it.code }, pinnedCodes, recentCodes)
-                        val byCode = options.associateBy { it.code }
-                        val togglePin: (String) -> Unit = { code -> LanguagePins.togglePinned(context, code) }
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Card {
-                                // Automatic dictates in one language it picks, never the one spoken: its entry says which, now.
-                                // With Labs › Automatic listens for the language, it lists the ones it chooses among.
-                                Entry(stringResource(R.string.settings_automatic),
-                                    if (layout) stringResource(R.string.settings_layout_automatic_detail)
-                                    else if (automaticChoices.size > 1) languageList
-                                    else languageList + " · " + stringResource(R.string.dictation_language_automatic_detail),
-                                    if (if (layout) selectedLayout == null else selectedLanguage == null) "✓" else "",
-                                    { if (layout) typing.layout = null else speech.language = null; open(page.parent) })
-                            }
-                            if (arrangement.pinned.isNotEmpty()) {
-                                LanguageHeading(stringResource(R.string.languages_pinned))
-                                Card {
-                                    arrangement.pinned.forEachIndexed { index, code ->
-                                        if (index != 0) Rule()
-                                        LanguageOptionRow(byCode.getValue(code), pinned = true) { togglePin(code) }
-                                    }
-                                }
-                            } else if (arrangement.recent.isNotEmpty()) {
-                                LanguageHeading(stringResource(R.string.languages_recent))
-                                Card {
-                                    arrangement.recent.forEachIndexed { index, code ->
-                                        if (index != 0) Rule()
-                                        LanguageOptionRow(byCode.getValue(code), pinned = false) { togglePin(code) }
-                                    }
-                                }
-                            }
-                            if (arrangement.rest.isNotEmpty()) Card {
-                                arrangement.rest.forEachIndexed { index, code ->
-                                    if (index != 0) Rule()
-                                    LanguageOptionRow(byCode.getValue(code), pinned = false) { togglePin(code) }
-                                }
-                            }
+                        // Layouts and dictation languages are separate lists that happen to match today.
+                        val choices: List<Triple<String?, Boolean, () -> Unit>> =
+                            if (layout) (listOf(null) + Spoken.available(arabicLayout, koreanLayout)).map { Triple(it?.label, it == selectedLayout, { typing.layout = it }) }
+                            else (listOf(null) + DictationLanguage.entries).map { Triple(it?.label, it == selectedLanguage, { speech.language = it }) }
+                        choices.forEachIndexed { i, (label, chosen, pick) ->
+                            if (i != 0) Rule()
+                            // Automatic dictates in one language it picks, never the one spoken: its entry says which, now.
+                            // With Labs › Automatic listens for the language, it lists the ones it chooses among.
+                            Entry(label ?: stringResource(R.string.settings_automatic),
+                                if (label != null) null else if (layout) stringResource(R.string.settings_layout_automatic_detail)
+                                else if (automaticChoices.size > 1) languageList
+                                else languageList + " · " + stringResource(R.string.dictation_language_automatic_detail),
+                                if (chosen) "✓" else "", { pick(); open(page.parent) })
                         }
                     }
                     Page.Policy, Page.Licences, Page.Licence -> {

@@ -193,8 +193,6 @@ internal class MicCapture(
      * microphone is opened with, so Android counts it for the app that asked (null: Hex's own). */
     fun start(options: SpeechOptions, field: Int = 0, end: SpeechEnd? = null, audio: Context? = null) {
         if (active != null) return
-        // The language list's Recent heading (before anything is pinned) follows what is dictated too.
-        runCatching { LanguagePins.recordUsed(context, options.spoken.code) }
         val ticket = Ticket(options, field, end, audio)
         DictationSounds.prepare(context)?.let { ticket.sounds = true; ticket.guardMs = it; ticket.startPending = true }
         active = ticket

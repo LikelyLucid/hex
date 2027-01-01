@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import ly.anoma.hex.speech.DictationLanguage
 import ly.anoma.hex.speech.DictationModel
 import ly.anoma.hex.speech.LastDictation
-import ly.anoma.hex.speech.LanguagePins
 import ly.anoma.hex.speech.ModelStore
 import ly.anoma.hex.speech.SpeechModelChoice
 import ly.anoma.hex.speech.TinyAsrModel
@@ -135,24 +134,13 @@ internal class TinyAsrLanguageState(val state: TinyRowState, val stores: List<Mo
     val context = LocalContext.current
     val vadState = TinyAsrModels.vad.state.collectAsState().value
     val lidState = TinyAsrModels.lid.state.collectAsState().value
-    val order = TinyAsrModels.ordered(LanguagePins.pinned(context), LanguagePins.recent(context))
-    val sections: List<Pair<Int?, List<TinyAsrModel>>> = buildList {
-        when {
-            order.pinned.isNotEmpty() -> add(R.string.languages_pinned to order.pinned)
-            order.recent.isNotEmpty() -> add(R.string.languages_recent to order.recent)
-        }
-        if (order.rest.isNotEmpty()) add(null to order.rest)
-    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Label(stringResource(R.string.tiny_asr_models_intro), muted = true, size = 14, lines = Int.MAX_VALUE,
             mod = Modifier.padding(horizontal = 16.dp))
-        sections.forEach { (heading, models) ->
-            if (heading != null) LanguageHeading(stringResource(heading))
-            Card {
-                models.forEachIndexed { index, model ->
-                    if (index != 0) Rule()
-                    TinyAsrModelRow(context, model, vadState, lidState)
-                }
+        Card {
+            TinyAsrModel.entries.forEachIndexed { index, model ->
+                if (index != 0) Rule()
+                TinyAsrModelRow(context, model, vadState, lidState)
             }
         }
     }
