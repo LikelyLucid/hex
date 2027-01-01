@@ -171,6 +171,7 @@ android {
     sourceSets["main"].assets.srcDir(rootProject.file("play/policy"))
     // The Hex words file's shared cases, read by path rather than copied (docs/specs/hex-words.md).
     sourceSets["test"].resources.srcDir("../../tests/fixtures/hex-words")
+    testOptions.unitTests.isIncludeAndroidResources = true
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -244,4 +245,6 @@ dependencies {
     // The keyboard's emoji panel (Apache 2.0): categories, recents and skin tones, all kept on the device.
     implementation("androidx.emoji2:emoji2-emojipicker:1.7.0")
     testImplementation("junit:junit:4.13.2")
+    // TinyAsrSettingsTest exercises the speech preference/store helpers against Android resources.
+    testImplementation("org.robolectric:robolectric:4.16.1")
 }
