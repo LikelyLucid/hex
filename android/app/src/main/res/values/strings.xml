@@ -100,6 +100,8 @@
     <string name="dictation_spoken_punctuation_detail">Say “comma” or “question mark” for the mark</string>
     <string name="dictation_end_with_period">End with a period</string>
     <string name="dictation_end_with_period_detail">Off drops the final period, keeps ? and !</string>
+    <string name="single_ending_mark">Single ending mark</string>
+    <string name="single_ending_mark_detail">A dictation ends with one punctuation mark: runs like ..., ..! or !! become . ! or ?</string>
     <string name="settings_translate">Translate what I say</string>
     <string name="settings_translate_detail">Speak Spanish, Hex writes English</string>
     <string name="settings_translate_heard">Spanish Hex hears is written in English; other languages as spoken</string>

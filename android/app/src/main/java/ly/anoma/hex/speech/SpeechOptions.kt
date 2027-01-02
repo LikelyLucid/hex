@@ -157,7 +157,9 @@ internal data class SpeechOptions(val style: Style, val spoken: DictationLanguag
                                     * started ([FieldWords]), hints for it alone and never forced spellings. */
                                    val fieldHints: List<String> = emptyList(),
                                    /** Settings › Speech model: standard tinyasr ([TinyAsr], the default) or [Current] Whisper. */
-                                   val speechModel: SpeechModelChoice = SpeechModelChoice.TinyAsr) {
+                                   val speechModel: SpeechModelChoice = SpeechModelChoice.TinyAsr,
+                                   /** Labs › Dictation › Single ending mark: collapse extra terminal punctuation to one mark. */
+                                   val singleEndingMark: Boolean = false) {
     /** The languages the standard model may write in, [spoken] first. */
     val languages get() = candidates.ifEmpty { listOf(spoken) }
     /** These options once the decode chose [heard] among [candidates]: the text is formatted and inserted in it, and it
@@ -257,6 +259,10 @@ internal class SpeechPreferences(private val context: Context) {
     var endWithPeriod: Boolean
         get() = prefs.getBoolean("endWithPeriod", true)
         set(value) { prefs.edit().putBoolean("endWithPeriod", value).apply() }
+    // Labs › Single ending mark, off by default: repeated terminal punctuation from the model becomes one mark.
+    var singleEndingMark: Boolean
+        get() = prefs.getBoolean("singleEndingMark", false)
+        set(value) { prefs.edit().putBoolean("singleEndingMark", value).apply() }
     // Say "first, second" or "bullet" for a list (English and Spanish).
     var formatLists: Boolean
         get() = prefs.getBoolean("formatLists", true)
@@ -340,6 +346,7 @@ internal class SpeechPreferences(private val context: Context) {
         val vocabulary = forcedSpellings(terms, learned, learnFixes, translated)
         return SpeechOptions(style, spoken, clean, translated, lowercase, endWithPeriod, formatLists, spokenPunctuation,
             vocabulary, fastEnglish, learned, learnFixes, recognitionHints(terms, learned, learnFixes, translated),
-            if (customVocabulary) wordReplacements else emptyList(), candidates, speechModel = speechModel)
+            if (customVocabulary) wordReplacements else emptyList(), candidates, speechModel = speechModel,
+            singleEndingMark = singleEndingMark)
     }
 }

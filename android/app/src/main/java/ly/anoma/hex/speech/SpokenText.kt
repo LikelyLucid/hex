@@ -16,12 +16,60 @@ internal object SpokenText {
         val fixed = if (options.translate) raw else DictationFixes.apply(
             WordReplacements.without(options.fixes, options.replacements), WordReplacements.apply(options.replacements, raw))
         val spelled = VocabularySpelling.apply(options.vocabulary, fixed)
-        if (options.style == Style.Verbatim || raw.isBlank()) return finished(style(spelled, options.style, language), options, language)
+        if (options.style == Style.Verbatim || raw.isBlank())
+            return ending(finished(style(spelled, options.style, language), options, language), options)
         val spoken = SpokenCleanup.counts(SpokenCleanup.symbols(spelled.trim(), language), language)
         val cleaned = if (options.clean) SpokenCleanup.clean(spoken, language) else spoken
         val styled = style(cleaned, options.style, language, options.endWithPeriod, options.formatLists, options.spokenPunctuation)
         // French spacing goes last, since every style takes the spaces before marks out; Verbatim keeps the model's.
-        return FrenchSpacing.apply(finished(styled, options, language), language)
+        return ending(FrenchSpacing.apply(finished(styled, options, language), language), options)
+    }
+
+    /** Labs › Dictation › Single ending mark: one punctuation mark at the end, never a run of them. */
+    private fun ending(text: String, options: SpeechOptions) =
+        if (options.singleEndingMark) singleEndingMark(text) else text
+
+    private const val endingMarks = ".!?…。！？．｡"
+    private const val endingClosers = "\"”’')]»」』）"
+
+    /**
+     * [text] ending in exactly one sentence mark: runs such as "..", "...", "…", ". . .", "!!" or "?!"
+     * collapse to one. A question mark wins over an exclamation mark, an exclamation mark over a full stop;
+     * full-width marks stay full-width and an ellipsis of dots becomes a full stop. Closing quotes and brackets
+     * after the mark stay outside it. Text with no sentence mark at the end is left alone.
+     */
+    fun singleEndingMark(text: String): String {
+        if (text.isEmpty()) return text
+        var end = text.length
+        while (end > 0 && text[end - 1].isWhitespace()) end--
+        if (end == 0) return text
+        var closeStart = end
+        while (closeStart > 0 && text[closeStart - 1] in endingClosers) closeStart--
+        var marksEnd = closeStart
+        while (marksEnd > 0 && text[marksEnd - 1].isWhitespace()) marksEnd--
+        var at = marksEnd
+        val marks = ArrayList<Char>(4)
+        while (at > 0) {
+            val c = text[at - 1]
+            if (c in endingMarks) { marks += c; at--; continue }
+            if (c.isWhitespace() && marks.isNotEmpty()) {
+                var before = at
+                while (before > 0 && text[before - 1].isWhitespace()) before--
+                if (before > 0 && text[before - 1] in endingMarks) { at = before; continue }
+            }
+            break
+        }
+        if (marks.isEmpty()) return text
+        val fullWidth = marks.any { it in "。！？" }
+        val mark = when {
+            '?' in marks || '？' in marks -> if (fullWidth) '？' else '?'
+            '!' in marks || '！' in marks -> if (fullWidth) '！' else '!'
+            fullWidth -> '。'
+            else -> '.'
+        }
+        var prefixEnd = at
+        while (prefixEnd > 0 && text[prefixEnd - 1].isWhitespace()) prefixEnd--
+        return text.substring(0, prefixEnd) + mark + text.substring(marksEnd)
     }
 
     /** Lowercase follows the language's own case: Turkish İ is i and I is ı. */

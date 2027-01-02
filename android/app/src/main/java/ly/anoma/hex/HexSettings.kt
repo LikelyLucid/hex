@@ -181,6 +181,7 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     }
     val lowercase = remember(revision) { speech.lowercase }
     val endWithPeriod = remember(revision) { speech.endWithPeriod }
+    val singleEndingMark = remember(revision) { speech.singleEndingMark }
     val formatLists = remember(revision) { speech.formatLists }
     val spokenPunctuation = remember(revision) { speech.spokenPunctuation }
     val customVocabulary = remember(revision) { speech.customVocabulary }
@@ -624,6 +625,10 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                         Entry(stringResource(R.string.learn_fixes_delete), action = { forgetting = true })
                                     }
                                 }
+                                Rule()
+                                // Labs › Single ending mark: repeated punctuation the model wrote at the end becomes one mark.
+                                Toggle(stringResource(R.string.single_ending_mark), stringResource(R.string.single_ending_mark_detail),
+                                    singleEndingMark, noteLines = Int.MAX_VALUE) { speech.singleEndingMark = it }
                                 Rule()
                                 // Labs › Words in the field: off, the keyboard reads nothing from the field for hints.
                                 Toggle(stringResource(R.string.field_words), stringResource(R.string.field_words_detail),
